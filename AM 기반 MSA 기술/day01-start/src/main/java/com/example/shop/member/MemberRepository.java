@@ -1,0 +1,9 @@
+package com.example.shop.member;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+// 회원 리포지토리
+public interface MemberRepository extends JpaRepository<Member, Long> {
+
+    boolean existsByEmail(String email);
+}

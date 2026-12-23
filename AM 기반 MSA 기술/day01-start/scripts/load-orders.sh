@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+WORKERS=${1:-30}
+PER_WORKER=${2:-200}
+URL=${3:-http://localhost:8080/orders}
+BODY='{"memberId":1,"productId":1,"quantity":1}'
+
+echo "주문 요청 $((WORKERS * PER_WORKER))건을 $WORKERS 갈래로 보냅니다"
+for w in $(seq "$WORKERS"); do
+  (
+    for i in $(seq "$PER_WORKER"); do
+      curl -s -o /dev/null -X POST "$URL" -H "Content-Type: application/json" -d "$BODY"
+    done
+  ) &
+done
+wait
+echo "끝"

@@ -1,0 +1,48 @@
+### 상품 목록
+GET http://localhost:8080/products
+
+### 상품 한 건
+GET http://localhost:8080/products/1
+
+### 회원 가입
+POST http://localhost:8080/members
+Content-Type: application/json
+
+{
+  "email": "kim@example.com",
+  "password": "password1234",
+  "name": "김주문"
+}
+
+### 주문 생성
+POST http://localhost:8080/orders
+Content-Type: application/json
+
+{
+  "memberId": 1,
+  "productId": 1,
+  "quantity": 2
+}
+
+### 회원별 주문 조회
+GET http://localhost:8080/orders?memberId=1
+
+### 없는 회원으로 주문 (404)
+POST http://localhost:8080/orders
+Content-Type: application/json
+
+{
+  "memberId": 999,
+  "productId": 1,
+  "quantity": 1
+}
+
+### 재고보다 많이 주문 (409)
+POST http://localhost:8080/orders
+Content-Type: application/json
+
+{
+  "memberId": 1,
+  "productId": 5,
+  "quantity": 100
+}

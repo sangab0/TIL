@@ -1,0 +1,19 @@
+server:
+  port: 8080
+  tomcat:
+    threads:
+      max: 10
+
+spring:
+  application:
+    name: shop-monolith
+  datasource:
+    url: jdbc:h2:mem:shopdb
+    username: sa
+    password:
+    hikari:
+      maximum-pool-size: 5
+  jpa:
+    hibernate:
+      ddl-auto: create
+    open-in-view: false
