@@ -1,48 +1,49 @@
-# TIL
+# TIL · Today I Learned
 
-📝Today I Learned. 오늘 내가 배운것
+**LG CNS AM INSPIRE CAMP 7기**에서 배운 내용을 기록합니다.
 
-LG CNS AM INSPIRE CAMP 7기 사전학습 강의를 듣고 정리한 내용입니다.
-## Step1. 웹 서비스 이해
-[1강 - 기본 개념](<./Step1. 웹 서비스 이해/01.기본 개념.md>)
-<br>
-[2강 - 클라이언트와 서버](<./Step1. 웹 서비스 이해/02.클라이언트와 서버.md>)
-<br>
-[3강 - 동작원리](<./Step1. 웹 서비스 이해/03.동작원리.md>)
-<br>
-[4강 - 네트워크 구조](<./Step1. 웹 서비스 이해/네트워크 구조.md>)
-<br>
-[5강 - API의 이해](<./Step1. 웹 서비스 이해/05.API의 이해.md>)
-<br>
-[6강 - 요약 및 정리](<./Step1. 웹 서비스 이해/06.요약 및 정리.md>)
-<br>
+## AM 기반 MSA 기술
 
-## Step2. Git 
-[1강 - 버전 관리란](<./Step2. Git/01.버전 관리란.md>)
-<br>
-[2강 - Git 설치 및 초기 세팅](<./Step2. Git/02.Git 설치 및 초기 세팅.md>)
-<br>
-[3강 - Commit 이해하기](<./Step2. Git/03.Commit 이해하기.md>)
-<br>
-[4강 - Reset·Revert와 Branch 기초](<./Step2. Git/04.Reset·Revert와 Branch 기초.md>)
-<br>
-[5강 - Branch 생성과 전환 실습](<./Step2. Git/05.Branch 생성과 전환 실습.md>)
-<br>
-[6강 - Merge와 Rebase](<./Step2. Git/06.Merge와 Rebase.md>)
-<br>
-[7강 - 충돌 해결 실습](<./Step2. Git/07.충돌 해결 실습.md>)
-<br>
-[8강 - GitHub 원격 저장소와 Push,Pull 실습](<./Step2. Git/08.GitHub 원격 저장소와 Push,Pull 실습.md>)
+| 실습 | 프로젝트 폴더 |
+| --- | --- |
+| **Day 1** · 모놀리식 애플리케이션 | [AM 기반 MSA 기술/day01-start/](<./AM 기반 MSA 기술/day01-start/>) |
 
-## Step3. Java 
-[1강 - 개발 환경 세팅](<./Step3. Java/01.개발 환경 세팅.md>)
-<br>
-[2강 - 변수와 자료형](<./Step3. Java/02. 변수와 자료형.md>)
-<br>
-[3강 - 조건문과 반복문](<./Step3. Java/03.조건문과 반복문.md>)
-<br>
-[4강 - 배열과 메서드](<./Step3. Java/04.배열과 메서드.md>)
-<br>
-[5강 - 객체지향 프로그래밍 기초](<./Step3. Java/05.객체지향 프로그래밍 기초.md>)
-<br>
-[6강 - 클래스와 인스턴스](<./Step3. Java/06.클래스와 인스턴스.md>)
+---
+
+## 사전학습
+
+### Step 1 · 웹 서비스 이해
+
+1. [기본 개념](<./Step1. 웹 서비스 이해/01.기본 개념.md>)
+2. [클라이언트와 서버](<./Step1. 웹 서비스 이해/02.클라이언트와 서버.md>)
+3. [동작 원리](<./Step1. 웹 서비스 이해/03.동작원리.md>)
+4. [네트워크 구조](<./Step1. 웹 서비스 이해/04.네트워크 구조.md>)
+5. [API의 이해](<./Step1. 웹 서비스 이해/05.API의 이해.md>)
+6. [요약 및 정리](<./Step1. 웹 서비스 이해/06.요약 및 정리.md>)
+
+### Step 2 · Git
+
+1. [버전 관리란](<./Step2. Git/01.버전 관리란.md>)
+2. [Git 설치 및 초기 세팅](<./Step2. Git/02.Git 설치 및 초기 세팅.md>)
+3. [Commit 이해하기](<./Step2. Git/03.Commit 이해하기.md>)
+4. [Reset·Revert와 Branch 기초](<./Step2. Git/04.Reset·Revert와 Branch 기초.md>)
+5. [Branch 생성과 전환 실습](<./Step2. Git/05.Branch 생성과 전환 실습.md>)
+6. [Merge와 Rebase](<./Step2. Git/06.Merge와 Rebase.md>)
+7. [충돌 해결 실습](<./Step2. Git/07.충돌 해결 실습.md>)
+8. [GitHub 원격 저장소와 Push·Pull 실습](<./Step2. Git/08.GitHub 원격 저장소와 Push,Pull 실습.md>)
+
+### Step 3 · Java
+
+1. [개발 환경 세팅](<./Step3. Java/01.개발 환경 세팅.md>)
+2. [변수와 자료형](<./Step3. Java/02. 변수와 자료형.md>)
+3. [조건문과 반복문](<./Step3. Java/03.조건문과 반복문.md>)
+4. [배열과 메서드](<./Step3. Java/04.배열과 메서드.md>)
+5. [객체지향 프로그래밍 기초](<./Step3. Java/05.객체지향 프로그래밍 기초.md>)
+6. [클래스와 인스턴스](<./Step3. Java/06.클래스와 인스턴스.md>)
+
+### Step 4 · React
+
+1. [React 소개 및 세팅](<./Step4. React/01.React 소개 및 세팅.md>)
+2. [JSX 문법 이해](<./Step4. React/02.JSX 문법 이해.md>)
+
+[React 실습 프로젝트](./react_pjt/)
