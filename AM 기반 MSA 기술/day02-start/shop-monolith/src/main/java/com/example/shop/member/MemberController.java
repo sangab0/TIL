@@ -1,0 +1,34 @@
+package com.example.shop.member;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+// 회원 API. POST /members, GET /members/{id}
+@RestController
+@RequestMapping("/members")
+@RequiredArgsConstructor
+public class MemberController {
+
+    private final MemberService memberService;
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public MemberResponse join(@Valid @RequestBody MemberRequest req) {
+        return memberService.join(req);
+    }
+
+    @GetMapping("/{id}")
+    public MemberResponse get(@PathVariable Long id) {
+        return memberService.get(id);
+    }
+
+    // TODO B2-5-2. (실습 B-1) GET /members/{id}/orders 를 만든다. memberService.orders(id) 를 돌려준다
+}

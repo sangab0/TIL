@@ -1,0 +1,26 @@
+# 모놀리식 설정
+server:
+  port: 8080
+  tomcat:
+    threads:
+      max: 10
+
+spring:
+  application:
+    name: shop-monolith
+  datasource:
+    # TODO 1-4-1. 접속 주소를 MariaDB 의 shopdb 로 바꾼다
+    #               url: jdbc:mariadb://shop-db:3306/shopdb, 계정 shop / shop1234
+    #               (컨테이너끼리는 localhost 가 아니라 compose 의 서비스 이름으로 찾는다)
+    url: jdbc:h2:mem:shopdb
+    username: sa
+    password:
+    hikari:
+      maximum-pool-size: 5
+  jpa:
+    hibernate:
+      # TODO 1-4-2. create 를 update 로 바꾼다 (다시 띄워도 데이터가 남게 한다)
+      ddl-auto: create
+    open-in-view: false
+
+# TODO B2-2. (실습 B) 주문 서비스의 주소를 shop.order-service.url 에 적는다
