@@ -35,7 +35,7 @@ services:
     cpus: 1.0
     mem_limit: 512m
 
-  # 모놀리식. ../shop-monolith/Dockerfile 로 이미지를 만든다
+  # 모놀리식(회원·상품). ../shop-monolith/Dockerfile 로 이미지를 만든다
   shop-monolith:
     build: ../shop-monolith
     ports: ["8080:8080"]
@@ -46,9 +46,25 @@ services:
 
   # TODO 2-6. (실습 A-2) order-service 를 더한다. shop-monolith 블록을 복사해서
   #   이름 order-service, build ../order-service, 포트 8081, depends_on 은 shop-db
+  # 이름이 곧 주소다 (모놀리식이 http://order-service:8081 로 부른다)
+  order-service:
+    build: ../order-service
+    ports: ["8081:8081"]
+    depends_on:
+      order-db: { condition: service_healthy }        # DB 가 healthy 가 된 뒤에 뜬다
+    cpus: 1.0
+    mem_limit: 768m
 
   # TODO B3-2. (실습 B-2) order-service-2 를 더한다. order-service 블록을 복사해서
   #   이름 order-service-2, 포트 8082, environment 에 SERVER_PORT: 8082
+  # 수업에서는 SERVER_PORT 대신 "8082:8081" 로 했다. 같은 이미지, 컨테이너 안 포트도 8081
+  order-service-2:
+    build: ../order-service
+    ports: ["8082:8081"]
+    depends_on:
+      order-db: { condition: service_healthy }        # DB 가 healthy 가 된 뒤에 뜬다
+    cpus: 1.0
+    mem_limit: 768m
 
 volumes:
   shop-db-data:

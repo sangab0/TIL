@@ -21,8 +21,10 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        // TODO 1-5. 이미 데이터가 있으면 넣지 않고 끝낸다 (memberRepository.count() 가 0보다 크면 return)
-        //   MariaDB 는 다시 띄워도 데이터가 남는다. 그대로 두면 같은 이메일을 또 넣다가 실행이 멈춘다
+        // MariaDB 는 다시 띄워도 데이터가 남으므로, 이미 데이터가 있으면 넣지 않고 끝낸다
+        if (memberRepository.count() > 0) {
+            return;
+        }
         memberRepository.save(Member.of("user@example.com", passwordEncoder.encode("password1234"), "홍길동"));
         productRepository.saveAll(List.of(
                 Product.of("기계식 키보드", 89000, 1000000, "대한민국"),

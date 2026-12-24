@@ -1,0 +1,26 @@
+# 주문 서비스 설정
+server:
+  port: 8081
+  tomcat:
+    threads:
+      max: 10
+
+spring:
+  application:
+    name: order-service
+  datasource:
+    url: jdbc:mariadb://order-db:3306/orderdb   # 컨테이너끼리는 3306 (3307 은 내 PC 에서 들어갈 때)
+    username: orders
+    password: orders1234
+    hikari:
+      maximum-pool-size: 5
+  jpa:
+    hibernate:
+      # TODO 1-4-2. create 를 update 로 바꾼다 (다시 띄워도 데이터가 남게 한다)
+      ddl-auto: update
+    open-in-view: false
+
+# 모놀리식의 주소. 컨테이너 안에서 부르므로 compose 의 서비스 이름을 쓴다
+shop:
+  shop-monolith:
+    url: http://shop-monolith:8080

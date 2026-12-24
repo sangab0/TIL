@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// 상품 목록, 조회, 등록
+// 상품 목록, 조회, 등록, 재고 차감
 @Service
 @RequiredArgsConstructor
 public class ProductService {
@@ -29,5 +29,13 @@ public class ProductService {
     public ProductResponse register(ProductRequest req) {
         Product product = Product.of(req.name(), req.price(), req.stock(), req.origin());
         return ProductResponse.from(productRepository.save(product));
+    }
+
+    @Transactional
+    public ProductResponse decreaseStock(Long id, int quantity) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("상품이 없습니다"));
+        product.decreaseStock(quantity);
+        return ProductResponse.from(product);
     }
 }

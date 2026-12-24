@@ -1,6 +1,8 @@
 package com.example.shop.member;
 
+import com.example.shop.client.dto.OrderDetail;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-// 회원 API. POST /members, GET /members/{id}
+// 회원 API. POST /members, GET /members/{id}, GET /members/{id}/orders
 @RestController
 @RequestMapping("/members")
 @RequiredArgsConstructor
@@ -31,4 +33,8 @@ public class MemberController {
     }
 
     // TODO B2-5-2. (실습 B-1) GET /members/{id}/orders 를 만든다. memberService.orders(id) 를 돌려준다
+    @GetMapping("/{id}/orders")
+    public List<OrderDetail> orders(@PathVariable Long id) {
+        return memberService.orders(id);
+    }
 }
