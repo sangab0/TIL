@@ -7,6 +7,7 @@
 | 실습 | 프로젝트 폴더 |
 | --- | --- |
 | **Day 1** · 모놀리식 애플리케이션 | [AM 기반 MSA 기술/day01-start/](<./AM 기반 MSA 기술/day01-start/>) |
+| **Day 2** · 주문 서비스 분리 | [AM 기반 MSA 기술/day02-start/](<./AM 기반 MSA 기술/day02-start/>) |
 
 ---
 
