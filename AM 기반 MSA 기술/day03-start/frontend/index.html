@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쇼핑몰 프론트</title>
+<!-- 수업 시연용 프론트. nginx 컨테이너가 http://localhost:3000 으로 보여 준다 -->
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; margin: 24px; color: #222; background: #fff; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  .sub { color: #666; margin-bottom: 16px; }
+  .mode button { font-size: 15px; padding: 8px 16px; margin-right: 6px; border: 2px solid #888; background: #fff; border-radius: 6px; cursor: pointer; }
+  .mode button.on { background: #222; color: #fff; border-color: #222; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .card { border: 1px solid #ccc; border-radius: 8px; padding: 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border-bottom: 1px solid #eee; padding: 5px 6px; text-align: left; }
+  input, select { font-size: 14px; padding: 4px; width: 70px; }
+  button.act { font-size: 14px; padding: 5px 12px; margin: 4px 4px 4px 0; cursor: pointer; }
+  #addr td:first-child { width: 90px; color: #555; }
+  #addr td.url { font-family: Consolas, monospace; font-weight: bold; }
+  #log { font-family: Consolas, monospace; font-size: 13px; background: #111; color: #ddd; padding: 10px; height: 260px; overflow: auto; border-radius: 6px; white-space: pre-wrap; }
+  .ok { color: #7fd17f; } .err { color: #ff8080; }
+  .bar { display: inline-block; height: 14px; background: #4a8; vertical-align: middle; margin-right: 6px; }
+</style>
+</head>
+<body>
+<h1>쇼핑몰 프론트</h1>
+<div class="sub">브라우저가 백엔드를 직접 부른다. 이 화면이 알아야 하는 주소를 아래 표에서 본다.</div>
+
+<div class="mode">
+  <button id="m-direct" onclick="setMode('direct')">직접 호출 (주소 여러 개)</button>
+  <button id="m-gateway" onclick="setMode('gateway')">게이트웨이 (주소 하나)</button>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>이 프론트가 알아야 하는 주소</h2>
+    <table id="addr"></table>
+  </div>
+  <div class="card">
+    <h2>요청 기록</h2>
+    <div id="log"></div>
+  </div>
+
+  <div class="card">
+    <h2>상품</h2>
+    <button class="act" onclick="loadProducts()">상품 목록 불러오기</button>
+    <table id="products"><tr><th>ID</th><th>이름</th><th>가격</th><th>재고</th></tr></table>
+  </div>
+
+  <div class="card">
+    <h2>주문</h2>
+    회원 ID <input id="memberId" value="1">
+    상품 ID <input id="productId" value="1">
+    수량 <input id="quantity" value="1"><br>
+    <button class="act" onclick="order()">주문 1건</button>
+    <button class="act" onclick="orderMany(10)">주문 10건</button>
+    <button class="act" onclick="myOrders()">내 주문 보기</button>
+    <h2 style="margin-top:12px">주문을 받은 인스턴스 (X-Served-By)</h2>
+    <div id="served">아직 없음</div>
+  </div>
+</div>
+
+<script>
+// 주소 표. 직접 호출이면 서비스마다 주소를 알아야 하고, 게이트웨이면 하나만 안다
+const MODES = {
+  direct: {
+    "회원·상품": "http://localhost:8080",
+    "주문 ①": "http://localhost:8081",
+    "주문 ②": "http://localhost:8082",
+  },
+  gateway: {
+    "모든 요청": "http://localhost:8000",
+  },
+};
+let mode = localStorage.getItem("mode") || "direct";
+let turn = 0;            // 직접 호출일 때 주문 ①·② 를 번갈아 부른다 (프론트가 직접 나눠 준다)
+const served = {};
+
+function base(kind) {
+  if (mode === "gateway") return MODES.gateway["모든 요청"];
+  if (kind === "order") return (turn++ % 2 === 0) ? MODES.direct["주문 ①"] : MODES.direct["주문 ②"];
+  return MODES.direct["회원·상품"];
+}
+
+function setMode(m) {
+  mode = m; localStorage.setItem("mode", m);
+  document.getElementById("m-direct").className = m === "direct" ? "on" : "";
+  document.getElementById("m-gateway").className = m === "gateway" ? "on" : "";
+  document.getElementById("addr").innerHTML = Object.entries(MODES[m])
+    .map(([k, v]) => `<tr><td>${k}</td><td class="url">${v}</td></tr>`).join("");
+  Object.keys(served).forEach(k => delete served[k]); drawServed();
+  log(`--- ${m === "direct" ? "직접 호출" : "게이트웨이"} 모드`, "");
+}
+
+function log(msg, cls) {
+  const el = document.getElementById("log");
+  el.innerHTML += `<span class="${cls}">${msg}</span>\n`;
+  el.scrollTop = el.scrollHeight;
+}
+
+async function call(method, url, body) {
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const by = res.headers.get("X-Served-By");
+    log(`${method} ${url} → ${res.status}${by ? "  (X-Served-By " + by + ")" : ""}`, res.ok ? "ok" : "err");
+    const text = await res.text();
+    return { ok: res.ok, by, data: text ? JSON.parse(text) : null };
+  } catch (e) {
+    // 서버가 응답해도 CORS 허락이 없으면 브라우저가 막는다. 자세한 이유는 F12 콘솔에 나온다
+    log(`${method} ${url} → 브라우저가 막음 (${e.message}). F12 콘솔에서 CORS 오류를 확인한다`, "err");
+    return { ok: false };
+  }
+}
+
+async function loadProducts() {
+  const r = await call("GET", base("product") + "/products");
+  if (!r.ok) return;
+  document.getElementById("products").innerHTML = "<tr><th>ID</th><th>이름</th><th>가격</th><th>재고</th></tr>" +
+    r.data.map(p => `<tr><td>${p.id}</td><td>${p.name}</td><td>${p.price}</td><td>${p.stock}</td></tr>`).join("");
+}
+
+function orderBody() {
+  return {
+    memberId: Number(document.getElementById("memberId").value),
+    productId: Number(document.getElementById("productId").value),
+    quantity: Number(document.getElementById("quantity").value),
+  };
+}
+
+async function order() {
+  const r = await call("POST", base("order") + "/orders", orderBody());
+  if (r.ok && r.by) { served[r.by] = (served[r.by] || 0) + 1; drawServed(); }
+}
+
+async function orderMany(n) { for (let i = 0; i < n; i++) await order(); }
+
+async function myOrders() {
+  const id = document.getElementById("memberId").value;
+  const r = await call("GET", base("member") + `/members/${id}/orders`);
+  if (r.ok) log(`  주문 ${r.data.length}건`, "ok");
+}
+
+function drawServed() {
+  const el = document.getElementById("served");
+  const e = Object.entries(served);
+  if (!e.length) { el.textContent = "아직 없음"; return; }
+  el.innerHTML = e.map(([k, v]) => `<div><span class="bar" style="width:${v * 12}px"></span>${k} : ${v}건</div>`).join("");
+}
+
+setMode(mode);
+</script>
+</body>
+</html>

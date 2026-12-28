@@ -1,0 +1,26 @@
+# 모놀리식(회원·상품) 설정
+server:
+  port: 8080
+  tomcat:
+    threads:
+      max: 10
+
+spring:
+  application:
+    name: shop-monolith
+  datasource:
+    url: jdbc:mariadb://shop-db:3306/shopdb
+    username: shop
+    password: shop1234
+    hikari:
+      maximum-pool-size: 5
+  jpa:
+    hibernate:
+      # TODO 1-4-2. create 를 update 로 바꾼다 (다시 띄워도 데이터가 남게 한다)
+      ddl-auto: update
+    open-in-view: false
+
+# 주문 서비스의 주소. 컨테이너 안에서 부르므로 compose 의 서비스 이름을 쓴다
+shop:
+  order-service:
+    url: http://order-service:8081
