@@ -24,3 +24,21 @@ spring:
 shop:
   shop-monolith:
     url: http://shop-monolith:8080
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  info:
+    env:
+      enabled: true
+    java:
+      enabled: true
+
+info:
+  app:
+    name: order-service
+    description: 주문 서비스
+    version: 0.0.1

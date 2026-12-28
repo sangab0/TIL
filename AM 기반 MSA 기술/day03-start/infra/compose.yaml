@@ -69,6 +69,13 @@ services:
   # TODO D3-1. (실습 A-1) gateway-service 를 더한다. order-service 블록을 복사해서
   #   이름 gateway-service, build ../gateway-service, 포트 "8000:8000", mem_limit 512m
   #   depends_on 은 DB 가 아니라 shop-monolith, order-service, order-service-2
+  gateway-service:
+    build: ../gateway-service
+    ports: ["8000:8000"]
+    depends_on: [shop-monolith, order-service, order-service-2]
+    cpus: 1.0
+    mem_limit: 512m
+
 
   # 프론트. ../frontend 폴더의 index.html 을 http://localhost:3000 으로 보여 준다
   frontend:

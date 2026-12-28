@@ -1,0 +1,63 @@
+server:
+  port: 8000
+
+spring:
+  application:
+    name: gateway-service
+  cloud :
+    discovery:
+      client:
+        simple:
+          instances:
+            order-service:
+              - uri: http://order-service:8081
+              - uri: http://order-service-2:8081
+    loadbalancer:
+      configurations: health-check
+      health-check:
+        interval: 5s
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 5s
+          globalcors:
+            cors-configurations:
+              '[/**]' :
+                allowedOrigins: "http://localhost:3000"
+                allowedMethods: [GET, POST, PATCH, PUT, OPTIONS, DELETE]
+                allowedHeaders: "*"
+                exposedHeaders: [X-Served-By, X-Gateway]
+          default-filters:
+            - AddResponseHeader=X-Gateway, gateway-service
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Expose-Headers, RETAIN_FIRST
+          routes:
+            - id: order-route-1
+              uri: lb://order-service
+              predicates:
+                - Path=/orders/**
+              filters:
+                - AddRequestHeader=X-From-Gateway, true
+            - id: order-v1-route
+              uri: lb://order-service
+              predicates:
+                - Path=/v1/orders/**
+              filters:
+                - RewritePath=/v1/?(?<segment>.*), /$\{segment}
+                - AddRequestHeader=X-From-Gateway, true
+            - id: monolith-route
+              uri: http://shop-monolith:8080
+              order: 1
+              predicates:
+                - Path=/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, gateway
+  endpoint:
+    gateway:
+      access: read-only
+

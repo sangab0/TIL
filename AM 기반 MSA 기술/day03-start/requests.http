@@ -2,16 +2,17 @@
 # TODO B.   (실습 B) 주문 서비스 둘째 인스턴스(8082)로 보내는 요청을 추가한다
 # TODO D3-2. (실습 A-2) 아래 요청의 주소를 모두 게이트웨이 http://localhost:8000 으로 바꾼다
 
-# 오늘 끝난 상태의 요청 모음. 8080 은 모놀리식(회원·상품), 8081·8082 는 주문 서비스 두 개
+# Day 3 시연 끝난 상태의 요청 모음. 모든 요청은 게이트웨이(8000) 하나로 보낸다
+@gw = http://localhost:8000
 
-### 상품 목록
-GET http://localhost:8080/products
+### 상품 목록 (게이트웨이 → 모놀리식)
+GET {{gw}}/products
 
 ### 상품 한 건 (주문 뒤 재고가 줄었는지 본다)
-GET http://localhost:8080/products/1
+GET {{gw}}/products/1
 
-### 회원 가입
-POST http://localhost:8080/members
+### 회원 가입 (게이트웨이 → 모놀리식)
+POST {{gw}}/members
 Content-Type: application/json
 
 {
@@ -20,28 +21,27 @@ Content-Type: application/json
   "name": "김주문"
 }
 
-### 주문 생성 (주문 서비스 첫째)
-POST http://localhost:8081/orders
+### 주문 생성 (게이트웨이 → 주문 서비스 두 대 중 하나). 응답 헤더 X-Served-By 를 본다
+POST {{gw}}/orders
 Content-Type: application/json
 
 {
   "memberId": 1,
   "productId": 1,
-  "quantity": 2
+  "quantity": 1
 }
 
-### 주문 생성 (주문 서비스 둘째)
-POST http://localhost:8082/orders
-Content-Type: application/json
+### 회원별 주문 조회 (게이트웨이 → 주문 서비스)
+GET {{gw}}/orders?memberId=1
 
-{
-  "memberId": 1,
-  "productId": 1,
-  "quantity": 2
-}
+### 바깥 경로 /v1/orders → 안쪽 경로 /orders 로 바꿔 보낸다 (RewritePath)
+GET {{gw}}/v1/orders?memberId=1
 
-### 없는 회원으로 주문 → 404 (주문 서비스가 모놀리식에 물어서 막는다)
-POST http://localhost:8081/orders
+### 회원의 주문 내역 (게이트웨이 → 모놀리식 → 주문 서비스. 모놀리식은 order-service 주소를 직접 안다)
+GET {{gw}}/members/1/orders
+
+### 없는 회원으로 주문 → 404
+POST {{gw}}/orders
 Content-Type: application/json
 
 {
@@ -51,7 +51,7 @@ Content-Type: application/json
 }
 
 ### 재고보다 많이 주문 → 409 (노트북 거치대 재고 10개)
-POST http://localhost:8081/orders
+POST {{gw}}/orders
 Content-Type: application/json
 
 {
@@ -60,8 +60,28 @@ Content-Type: application/json
   "quantity": 100
 }
 
-### 회원별 주문 조회 (주문 서비스)
+### 게이트웨이에 등록된 경로 보기
+GET {{gw}}/actuator/gateway/routes
+
+### CORS 확인. 프론트(localhost:3000)에서 온 것처럼 Origin 을 붙인다 → 응답에 Access-Control-Allow-Origin
+GET {{gw}}/products
+Origin: http://localhost:3000
+
+### 비교: 게이트웨이를 거치지 않고 주문 서비스에 바로 주문 → 400 (X-From-Gateway 헤더가 없다)
+POST http://localhost:8081/orders
+Content-Type: application/json
+
+{
+  "memberId": 1,
+  "productId": 1,
+  "quantity": 1
+}
+
+### 비교: 주문 서비스에 바로 조회 → 200 (조회는 헤더가 없어도 된다. 로그에 X-From-Gateway=null)
 GET http://localhost:8081/orders?memberId=1
 
-### 회원의 주문 내역 (회원 API, 실습 B-1 에서 만든다. 모놀리식이 주문 서비스에 물어서 돌려준다)
-GET http://localhost:8080/members/1/orders
+### 주문 서비스 상태 (헬스 체크가 보는 곳)
+GET http://localhost:8081/actuator/health
+
+### 주문 서비스 정보
+GET http://localhost:8081/actuator/info
