@@ -3,6 +3,7 @@ package com.example.shop.client;
 import com.example.shop.client.dto.MemberDetail;
 import com.example.shop.common.NotFoundException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -14,7 +15,7 @@ public class MemberClient {
 
     private final RestClient restClient;
 
-    public MemberClient(RestClient.Builder builder,
+    public MemberClient(@LoadBalanced RestClient.Builder builder,
                         @Value("${shop.shop-monolith.url}") String baseUrl) {
         this.restClient = builder.baseUrl(baseUrl).build();
     }

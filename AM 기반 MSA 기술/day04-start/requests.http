@@ -1,5 +1,3 @@
-# TODO 2-5. (실습 A-2) 주문 요청 두 개의 주소를 localhost:8081 로 바꾼다
-# TODO B.   (실습 B) 주문 서비스 둘째 인스턴스(8082)로 보내는 요청을 추가한다
 # TODO D3-2. (실습 A-2) 아래 요청의 주소를 모두 게이트웨이 http://localhost:8000 으로 바꾼다
 
 # Day 3 끝난 상태의 요청 모음. 모든 요청은 게이트웨이(8000) 하나로 보낸다
@@ -67,5 +65,5 @@ GET {{gw}}/actuator/gateway/routes
 GET {{gw}}/products
 Origin: http://localhost:3000
 
-### 비교: 게이트웨이를 거치지 않고 주문 서비스에 바로 (X-From-Gateway 가 로그에 null 로 찍힌다)
-GET http://localhost:8081/orders?memberId=1
+### Eureka에 등록된 서비스와 인스턴스 조회
+GET {{gw}}/discovery

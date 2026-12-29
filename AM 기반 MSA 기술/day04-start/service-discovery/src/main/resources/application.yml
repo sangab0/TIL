@@ -1,0 +1,21 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: service-discovery
+
+eureka:
+  instance:
+    hostname: ${EUREKA_HOSTNAME:service-discovery}
+
+  client:
+    # 자기 자신도 유레카에 등록할건지
+    register-with-eureka: ${EUREKA_PEER_MODE:false}
+    fetch-registry: ${EUREKA_PEER_MODE:false}
+    service-url:
+      defaultZone: ${EUREKA_PEERS:http://service-discovery:8761/eureka}
+  server:
+    eviction-interval-timer-in-ms: 5000
+    response-cache-update-interval-ms: 5000
+    expected-client-renewal-interval-seconds: 5

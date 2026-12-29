@@ -4,6 +4,7 @@ import com.example.shop.client.dto.ProductDetail;
 import com.example.shop.common.BusinessException;
 import com.example.shop.common.NotFoundException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -15,7 +16,7 @@ public class ProductClient {
 
     private final RestClient restClient;
 
-    public ProductClient(RestClient.Builder builder,
+    public ProductClient(@LoadBalanced RestClient.Builder builder,
                          @Value("${shop.shop-monolith.url}") String baseUrl) {
         this.restClient = builder.baseUrl(baseUrl).build();
     }

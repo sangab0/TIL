@@ -19,11 +19,27 @@ spring:
       # TODO 1-4-2. create 를 update 로 바꾼다 (다시 띄워도 데이터가 남게 한다)
       ddl-auto: update
     open-in-view: false
+  # cloud:
+  #   loadbalancer:
+  #     cache:
+  #       ttl:
 
 # TODO D4-5. (실습 A-4) 포트를 지우고 이름만 남긴다 (http://shop-monolith)
 # 모놀리식의 주소. 컨테이너 안에서 부르므로 compose 의 서비스 이름을 쓴다
 shop:
   shop-monolith:
-    url: http://shop-monolith:8080
+    url: http://shop-monolith
 
 # TODO D4-3. (실습 A-2) Eureka 에 등록한다. eureka.client.service-url.defaultZone: http://discovery-service:8761/eureka, eureka.instance.prefer-ip-address: true
+eureka:
+  client:
+    healthcheck:
+      enabled: true
+    service-url:
+      defaultZone: http://service-discovery:8761/eureka,http://service-discovery-2:8761/eureka
+    registry-refresh-single-vip-address: shop-monolith
+  instance:
+    # 나를 부를때 쓰는 설정
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15

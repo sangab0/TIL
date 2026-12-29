@@ -24,6 +24,16 @@ spring:
 # 주문 서비스의 주소. 컨테이너 안에서 부르므로 compose 의 서비스 이름을 쓴다
 shop:
   order-service:
-    url: http://order-service:8081
+    url: http://order-service
 
 # TODO D4-3. (실습 A-2) Eureka 에 등록한다. eureka.client.service-url.defaultZone: http://discovery-service:8761/eureka, eureka.instance.prefer-ip-address: true
+eureka:
+  client:
+    service-url:
+      defaultZone: http://service-discovery:8761/eureka,http://service-discovery-2:8761/eureka
+    registry-refresh-single-vip-address: order-service
+  instance:
+    # 나를 부를때 쓰는 설정
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15
