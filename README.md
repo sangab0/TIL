@@ -8,6 +8,8 @@
 | --- | --- |
 | **Day 1** · 모놀리식 애플리케이션 | [AM 기반 MSA 기술/day01-start/](<./AM 기반 MSA 기술/day01-start/>) |
 | **Day 2** · 주문 서비스 분리 | [AM 기반 MSA 기술/day02-start/](<./AM 기반 MSA 기술/day02-start/>) |
+| **Day 3** · API 게이트웨이 및 주문 요청 분산 | [AM 기반 MSA 기술/day03-start/](<./AM 기반 MSA 기술/day03-start/>) |
+| **Day 4** · Eureka 서비스 검색 | [AM 기반 MSA 기술/day04-start/](<./AM 기반 MSA 기술/day04-start/>) |
 
 ---
 
