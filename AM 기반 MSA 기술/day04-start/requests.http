@@ -1,0 +1,71 @@
+# TODO 2-5. (실습 A-2) 주문 요청 두 개의 주소를 localhost:8081 로 바꾼다
+# TODO B.   (실습 B) 주문 서비스 둘째 인스턴스(8082)로 보내는 요청을 추가한다
+# TODO D3-2. (실습 A-2) 아래 요청의 주소를 모두 게이트웨이 http://localhost:8000 으로 바꾼다
+
+# Day 3 끝난 상태의 요청 모음. 모든 요청은 게이트웨이(8000) 하나로 보낸다
+@gw = http://localhost:8000
+
+### 상품 목록 (게이트웨이 → 모놀리식)
+GET {{gw}}/products
+
+### 상품 한 건 (주문 뒤 재고가 줄었는지 본다)
+GET {{gw}}/products/1
+
+### 회원 가입 (게이트웨이 → 모놀리식)
+POST {{gw}}/members
+Content-Type: application/json
+
+{
+  "email": "kim@example.com",
+  "password": "password1234",
+  "name": "김주문"
+}
+
+### 주문 생성 (게이트웨이 → 주문 서비스 두 대 중 하나). 응답 헤더 X-Served-By 를 본다
+POST {{gw}}/orders
+Content-Type: application/json
+
+{
+  "memberId": 1,
+  "productId": 1,
+  "quantity": 1
+}
+
+### 회원별 주문 조회 (게이트웨이 → 주문 서비스)
+GET {{gw}}/orders?memberId=1
+
+### 바깥 경로 /v1/orders → 안쪽 경로 /orders 로 바꿔 보낸다 (RewritePath)
+GET {{gw}}/v1/orders?memberId=1
+
+### 회원의 주문 내역 (게이트웨이 → 모놀리식 → 주문 서비스. 모놀리식은 아직 order-service 주소를 직접 안다)
+GET {{gw}}/members/1/orders
+
+### 없는 회원으로 주문 → 404
+POST {{gw}}/orders
+Content-Type: application/json
+
+{
+  "memberId": 999,
+  "productId": 1,
+  "quantity": 1
+}
+
+### 재고보다 많이 주문 → 409 (노트북 거치대 재고 10개)
+POST {{gw}}/orders
+Content-Type: application/json
+
+{
+  "memberId": 1,
+  "productId": 5,
+  "quantity": 100
+}
+
+### 게이트웨이에 등록된 경로 보기
+GET {{gw}}/actuator/gateway/routes
+
+### CORS 확인. 프론트(localhost:3000)에서 온 것처럼 Origin 을 붙인다 → 응답에 Access-Control-Allow-Origin
+GET {{gw}}/products
+Origin: http://localhost:3000
+
+### 비교: 게이트웨이를 거치지 않고 주문 서비스에 바로 (X-From-Gateway 가 로그에 null 로 찍힌다)
+GET http://localhost:8081/orders?memberId=1
