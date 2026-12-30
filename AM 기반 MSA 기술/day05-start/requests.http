@@ -1,0 +1,118 @@
+# TODO 2-5. (실습 A-2) 주문 요청 두 개의 주소를 localhost:8081 로 바꾼다
+# TODO B.   (실습 B) 주문 서비스 둘째 인스턴스(8082)로 보내는 요청을 추가한다
+
+# Day 5 끝난 상태의 요청 모음. 모든 요청은 게이트웨이(8000) 하나로 보낸다
+# 상품 조회, 회원 가입, 로그인 말고는 토큰이 있어야 한다 (없으면 게이트웨이가 401)
+@gw = http://localhost:8000
+
+### 상품 목록 (로그인 없이 된다)
+GET {{gw}}/products
+
+### 회원 가입 (로그인 없이 된다)
+POST {{gw}}/members
+Content-Type: application/json
+
+{
+  "email": "kim@example.com",
+  "password": "password1234",
+  "name": "김주문"
+}
+
+### 로그인 → accessToken 을 받는다. 아래 요청들이 이 응답의 토큰을 쓴다
+# @name login
+POST {{gw}}/members/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "password1234"
+}
+
+### 토큰 없이 주문 → 401 (게이트웨이가 막는다. 주문 서비스까지 가지 않는다)
+POST {{gw}}/orders
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "quantity": 1
+}
+
+### 토큰을 붙여 주문 → 201. 누가 주문했는지는 토큰으로 정한다 (memberId 를 보내지 않는다)
+POST {{gw}}/orders
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "quantity": 1
+}
+
+### X-User-Id 를 직접 적어 보내도 → 게이트웨이가 지우고 토큰의 사용자로 바꾼다
+POST {{gw}}/orders
+Authorization: Bearer {{login.response.body.accessToken}}
+X-User-Id: 999
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "quantity": 1
+}
+
+### 망가진 토큰 → 401
+GET {{gw}}/orders?memberId=1
+Authorization: Bearer abc.def.ghi
+
+### 내 주문 (회원 1)
+GET {{gw}}/members/1/orders
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### 남의 주문 (회원 2) → 403. 게이트웨이의 OwnerCheckFilter 가 막는다 (본문에 requestId 가 있다)
+GET {{gw}}/orders?memberId=2
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### 남의 회원 주문 내역 → 403
+GET {{gw}}/members/2/orders
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### 바깥 경로도 같다 → 403
+GET {{gw}}/v1/orders?memberId=2
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### 재고보다 많이 주문 → 409
+POST {{gw}}/orders
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "productId": 5,
+  "quantity": 100
+}
+
+### 게이트웨이에 등록된 경로 보기
+GET {{gw}}/actuator/gateway/routes
+
+### 모놀리식에 바로 → 연결 안 됨 (바깥 포트를 닫았다)
+GET http://localhost:8080/products
+
+# ── 실습 B: 망 안에서 바로 부르기 (터미널에서. REST Client 로는 못 보낸다) ──
+# docker compose -f infra/compose.yaml exec frontend sh
+#   curl http://shop-monolith:8080/members/2/orders              → 403 (화이트리스트)
+#   curl "http://order-service:8081/orders?memberId=2"           → 403
+#   curl -X POST http://order-service:8081/orders -H "X-User-Id: 2" -H "Content-Type: application/json" -d '{"productId":1,"quantity":1}'  → 403
+
+### 실습 C-1: 1KB 가 넘는 본문 → 413 (RequestSize)
+POST {{gw}}/orders
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+< ./scripts/big-order.json
+
+### 실습 C-3: 같은 회원으로 네 번 이상 빨리 보내면 → 429 (10초에 3건). 응답 헤더 X-RateLimit-Remaining 을 본다
+POST {{gw}}/orders
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "quantity": 1
+}

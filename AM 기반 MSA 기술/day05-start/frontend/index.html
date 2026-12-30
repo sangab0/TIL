@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쇼핑몰 프론트</title>
+<!-- 수업 시연용 프론트. nginx 컨테이너가 http://localhost:3000 으로 보여 준다 -->
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; margin: 24px; color: #222; background: #fff; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  .sub { color: #666; margin-bottom: 16px; }
+  .mode button { font-size: 15px; padding: 8px 16px; margin-right: 6px; border: 2px solid #888; background: #fff; border-radius: 6px; cursor: pointer; }
+  .mode button.on { background: #222; color: #fff; border-color: #222; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .card { border: 1px solid #ccc; border-radius: 8px; padding: 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border-bottom: 1px solid #eee; padding: 5px 6px; text-align: left; }
+  input, select { font-size: 14px; padding: 4px; width: 70px; }
+  button.act { font-size: 14px; padding: 5px 12px; margin: 4px 4px 4px 0; cursor: pointer; }
+  #addr td:first-child { width: 90px; color: #555; }
+  #addr td.url { font-family: Consolas, monospace; font-weight: bold; }
+  #log { font-family: Consolas, monospace; font-size: 13px; background: #111; color: #ddd; padding: 10px; height: 260px; overflow: auto; border-radius: 6px; white-space: pre-wrap; }
+  .ok { color: #7fd17f; } .err { color: #ff8080; }
+  .bar { display: inline-block; height: 14px; background: #4a8; vertical-align: middle; margin-right: 6px; }
+  /* 요청이 지나간 길 */
+  #flow text { font-size: 13px; }
+  #flow .lane { fill: #f4f4f4; stroke: #999; stroke-width: 1.5; }
+  #flow .lane.off { opacity: .35; }
+  #flow .life { stroke: #bbb; stroke-dasharray: 4 4; }
+  #flow .go { stroke: #2c5aa0; stroke-width: 2; }
+  #flow .back { stroke-width: 2; stroke-dasharray: 6 4; }
+  #flow .ok { stroke: #2a8a4a; } #flow .bad { stroke: #d33; }
+  #flowText { font-family: Consolas, monospace; font-size: 14px; margin-top: 6px; min-height: 40px; }
+  #cmp td, #cmp th { font-size: 13px; }
+  #cmp td.r { font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>쇼핑몰 프론트</h1>
+<div class="sub">브라우저가 백엔드를 직접 부른다. 이 화면이 알아야 하는 주소를 아래 표에서 본다.</div>
+
+<div class="mode">
+  <button id="m-direct" onclick="setMode('direct')">직접 호출 (주소 여러 개)</button>
+  <button id="m-gateway" onclick="setMode('gateway')">게이트웨이 (주소 하나)</button>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h2>로그인 (Day 5) — 게이트웨이가 토큰을 확인한다</h2>
+  이메일 <input id="email" value="user@example.com" style="width:180px">
+  비밀번호 <input id="password" type="password" value="password1234" style="width:120px">
+  <button class="act" onclick="login()">로그인</button>
+  <button class="act" onclick="logout()">로그아웃</button>
+  <button class="act" onclick="breakToken()">토큰 망가뜨리기</button>
+  <span id="who">로그인 안 함</span>
+</div>
+
+<!-- 요청 하나가 어디를 지나 어디서 멈췄는지 그린다. 상태 코드·시간·요청 ID 는 실제 응답 값이다 -->
+<div class="card" style="margin-top:16px">
+  <h2>요청이 지나간 길</h2>
+  <svg id="flow" width="900" height="60"></svg>
+  <div id="flowText">아직 보낸 요청 없음</div>
+  <div style="font-size:12px;color:#777">실선은 가는 요청, 점선은 돌아오는 응답이다. 서비스끼리 부른 줄은 각 서비스가 응답 헤더 X-Hop 에 적어 보낸 실제 기록이다.
+    게이트웨이 → 서비스 한 칸은 주소로 정해지는 길이라 프론트가 그린다. 막은 곳은 응답 본문으로 판단한다: 본문에 requestId 가 있으면 게이트웨이, 없으면 서비스가 막은 것이다.</div>
+
+  <h2 style="margin-top:14px">같은 데이터, 다른 문 — 네 요청 차례로 보내기</h2>
+  <button class="act" onclick="compareDoors()">비교 시작</button>
+  <span style="font-size:13px;color:#555">회원 ID 칸(아래 주문 카드)의 회원을 "남"으로 쓴다. ②는 로그인한 상태여야 한다. ④는 실제로 주문이 하나 생길 수 있다</span>
+  <table id="cmp"></table>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>이 프론트가 알아야 하는 주소</h2>
+    <table id="addr"></table>
+  </div>
+  <div class="card">
+    <h2>요청 기록</h2>
+    <div id="log"></div>
+  </div>
+
+  <div class="card">
+    <h2>상품</h2>
+    <button class="act" onclick="loadProducts()">상품 목록 불러오기</button>
+    <table id="products"><tr><th>ID</th><th>이름</th><th>가격</th><th>재고</th></tr></table>
+  </div>
+
+  <div class="card">
+    <h2>주문</h2>
+    상품 ID <input id="productId" value="1">
+    수량 <input id="quantity" value="1"><br>
+    <button class="act" onclick="order()">주문 1건</button>
+    <button class="act" onclick="orderMany(10)">주문 10건</button>
+    <button class="act" onclick="myOrders()">내 주문 보기</button><br>
+    <!-- 인가 시험: 다른 회원 번호를 넣어 본다. 본인이 아니면 403 -->
+    회원 ID <input id="otherId" value="2" style="width:40px">
+    <button class="act" onclick="memberOrders()">이 회원의 주문 (모놀리식)</button>
+    <button class="act" onclick="orderList()">이 회원의 주문 (주문 서비스)</button>
+    <h2 style="margin-top:12px">주문을 받은 인스턴스 (X-Served-By)</h2>
+    <div id="served">아직 없음</div>
+  </div>
+</div>
+
+<script>
+// 주소 표. 직접 호출이면 서비스마다 주소를 알아야 하고, 게이트웨이면 하나만 안다
+const MODES = {
+  direct: {
+    "회원·상품": "http://localhost:8080",
+    "주문 ①": "http://localhost:8081",
+    "주문 ②": "http://localhost:8082",
+  },
+  gateway: {
+    "모든 요청": "http://localhost:8000",
+  },
+};
+let mode = localStorage.getItem("mode") || "gateway";
+let token = localStorage.getItem("token");  // 로그인하면 받은 JWT
+let turn = 0;            // 직접 호출일 때 주문 ①·② 를 번갈아 부른다 (프론트가 직접 나눠 준다)
+const served = {};
+
+function base(kind) {
+  if (mode === "gateway") return MODES.gateway["모든 요청"];
+  if (kind === "order") return (turn++ % 2 === 0) ? MODES.direct["주문 ①"] : MODES.direct["주문 ②"];
+  return MODES.direct["회원·상품"];
+}
+
+function setMode(m) {
+  mode = m; localStorage.setItem("mode", m);
+  document.getElementById("m-direct").className = m === "direct" ? "on" : "";
+  document.getElementById("m-gateway").className = m === "gateway" ? "on" : "";
+  document.getElementById("addr").innerHTML = Object.entries(MODES[m])
+    .map(([k, v]) => `<tr><td>${k}</td><td class="url">${v}</td></tr>`).join("");
+  Object.keys(served).forEach(k => delete served[k]); drawServed();
+  log(`--- ${m === "direct" ? "직접 호출" : "게이트웨이"} 모드`, "");
+}
+
+function log(msg, cls) {
+  const el = document.getElementById("log");
+  el.innerHTML += `<span class="${cls}">${msg}</span>\n`;
+  el.scrollTop = el.scrollHeight;
+}
+
+// opts.noToken: 로그인했어도 토큰 없이 보낸다 (비교용)
+async function call(method, url, body, opts = {}) {
+  const useToken = token && !opts.noToken;
+  const start = performance.now();
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: Object.assign(body ? { "Content-Type": "application/json" } : {},
+                             useToken ? { "Authorization": "Bearer " + token } : {}),
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const ms = Math.round(performance.now() - start);
+    const by = res.headers.get("X-Served-By");
+    const rid = res.headers.get("X-Request-Id");
+    log(`${method} ${url} → ${res.status}${res.status === 401 ? " 로그인이 필요하다" : ""}${res.status === 403 ? " 권한이 없다" : ""}${res.status === 429 ? " 요청이 너무 많다 (10초 뒤 다시)" : ""}${by ? "  (X-Served-By " + by + ")" : ""}${rid ? "  [요청 ID " + rid + "]" : ""}`, res.ok ? "ok" : "err");
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+    // 실패하면 서버가 보낸 이유(message)를 같이 보여 준다
+    if (!res.ok && data && data.message) log(`  ${data.message}`, "err");
+    const r = { ok: res.ok, status: res.status, by, rid, ms, data, useToken, hops: res.headers.get("X-Hop") };
+    drawFlow(method, url, r);
+    return r;
+  } catch (e) {
+    // 서버가 응답해도 CORS 허락이 없으면 브라우저가 막는다. 자세한 이유는 F12 콘솔에 나온다
+    log(`${method} ${url} → 브라우저가 막음 (${e.message}). F12 콘솔에서 CORS 오류를 확인한다`, "err");
+    const r = { ok: false, status: 0, useToken };
+    drawFlow(method, url, r);
+    return r;
+  }
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[ch]);
+}
+
+const NAME = { front: "프론트", gw: "게이트웨이", mono: "모놀리식", order: "주문 서비스" };
+
+// 주소로 어느 서비스에 갈지 정한다 (게이트웨이 경로 설정과 같다)
+function targetOf(path) { return /^\/(v1\/)?orders/.test(path) ? "order" : "mono"; }
+
+// 누가 막았나: 게이트웨이가 만든 오류 본문에는 requestId 가 있다
+function stopperOf(r, target) {
+  if (r.status === 0) return "front";
+  if (r.status === 429) return "gw";
+  if (r.status === 401 || r.status === 403) return (r.data && r.data.requestId) ? "gw" : target;
+  return null;
+}
+
+// 칸은 요청이 실제로 지나간 순서대로 세운다. 거치지 않은 서비스는 그리지 않는다
+let LANE_X = {}, LANE_I = {};
+const HOST = { "shop-monolith": "mono", "order-service": "order" };
+
+// X-Hop 한 줄 = 깊이|부른 쪽|불린 쪽|메서드|경로|상태|ms (서비스의 HopRecorder 가 적는다)
+function parseHops(header) {
+  if (!header) return [];
+  return header.split(",").map(x => x.trim().split("|")).filter(f => f.length >= 7).map(f => ({
+    depth: Number(f[0]), from: HOST[f[1]] || f[1], to: HOST[f[2]] || f[2],
+    label: f[3] + " " + f[4], status: Number(f[5]), ms: f[6] }));
+}
+
+// 그릴 화살표를 순서대로 만든다. go = 가는 요청, back = 돌아오는 응답
+function arrowsOf(method, url, r) {
+  const u = new URL(url);
+  const label = method + " " + u.pathname + u.search;
+  const target = targetOf(u.pathname);
+  const stop = stopperOf(r, target);
+  const first = mode === "gateway" ? "gw" : target;
+  const A = [{ from: "front", to: first, text: label + (r.useToken ? "  (토큰)" : "") }];
+  if (!r.status) return A;
+  const reached = first === target || stop !== "gw";
+  if (first === "gw" && reached) A.push({ from: "gw", to: target, text: label });
+  if (reached) {
+    // 서비스끼리 부른 길: 깊이로 겹친 호출을 풀어 가는 것 → (안쪽 호출) → 오는 것 순서로 놓는다
+    const open = [];
+    const close = h => A.push({ from: h.to, to: h.from, text: `${h.status} · ${h.ms}ms`, back: true, ok: h.status < 400 });
+    for (const h of parseHops(r.hops)) {
+      while (open.length && open[open.length - 1].depth >= h.depth) close(open.pop());
+      A.push({ from: h.from, to: h.to, text: h.label });
+      open.push(h);
+    }
+    while (open.length) close(open.pop());
+    if (first === "gw") A.push({ from: target, to: "gw", text: String(r.status), back: true, ok: r.ok });
+  }
+  A.push({ from: first, to: "front", text: `${r.status} · ${r.ms}ms`, back: true, ok: r.ok });
+  return A;
+}
+
+let drawRun = 0;
+function drawFlow(method, url, r) {
+  const A = arrowsOf(method, url, r);
+  const lanes = [];
+  for (const a of A) for (const k of [a.from, a.to]) if (!lanes.includes(k)) lanes.push(k);
+  LANE_X = {}; LANE_I = {};
+  lanes.forEach((k, i) => { LANE_X[k] = 80 + i * 240; LANE_I[k] = i; });
+  const svg = document.getElementById("flow");
+  const top = 50, gap = 36, h = top + A.length * gap + 10;
+  svg.setAttribute("height", h);
+  svg.setAttribute("viewBox", `0 0 900 ${h}`);
+  let html = `<defs>${["go", "ok", "bad"].map(k => `<marker id="m-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${{ go: "#2c5aa0", ok: "#2a8a4a", bad: "#d33" }[k]}"/></marker>`).join("")}</defs>`;
+  for (const [k, x] of Object.entries(LANE_X)) {
+    const off = k === "gw" && mode !== "gateway" ? " off" : "";
+    html += `<line class="life" x1="${x}" y1="36" x2="${x}" y2="${h}"/><rect class="lane${off}" x="${x - 60}" y="6" width="120" height="30" rx="6"/><text x="${x}" y="26" text-anchor="middle">${NAME[k]}</text>`;
+  }
+  svg.innerHTML = html;
+  const run = ++drawRun;
+  A.forEach((a, i) => setTimeout(() => {
+    if (run !== drawRun) return;
+    const x1 = LANE_X[a.from], x2 = LANE_X[a.to], y = top + 14 + i * gap;
+    const cls = a.back ? `back ${a.ok ? "ok" : "bad"}` : "go";
+    const mk = a.back ? (a.ok ? "ok" : "bad") : "go";
+    const dir = x2 > x1 ? 1 : -1;
+    const skip = Math.abs(LANE_I[a.to] - LANE_I[a.from]) > 1;
+    const color = a.back ? (a.ok ? "#2a8a4a" : "#d33") : "#2c5aa0";
+    // 건너뛰는 칸의 세로선을 끊어서, 그 칸에 들르지 않는다는 것을 보인다
+    let gaps = "";
+    if (skip) for (const [k, x] of Object.entries(LANE_X))
+      if ((x - x1) * (x - x2) < 0) gaps += `<rect x="${x - 6}" y="${y - 20}" width="12" height="24" fill="#fff"/>`;
+    const shape = skip
+      ? `<path class="${cls}" fill="none" d="M${x1 + dir * 4} ${y} Q ${(x1 + x2) / 2} ${y - 22} ${x2 - dir * 4} ${y}" marker-end="url(#m-${mk})"/>`
+      : `<line class="${cls}" x1="${x1 + dir * 4}" y1="${y}" x2="${x2 - dir * 4}" y2="${y}" marker-end="url(#m-${mk})"/>`;
+    svg.insertAdjacentHTML("beforeend", gaps + shape +
+      `<text x="${(x1 + x2) / 2}" y="${y - (skip ? 15 : 5)}" text-anchor="middle" fill="${color}">${i + 1}. ${escapeHtml(a.text)}</text>`);
+  }, i * 250));
+
+  const u = new URL(url);
+  const target = targetOf(u.pathname);
+  const stop = stopperOf(r, target);
+  const inner = parseHops(r.hops).length;
+  const where = stop ? `막은 곳: ${NAME[stop]}` : (r.status ? `받은 곳: ${NAME[target]}` : "");
+  document.getElementById("flowText").innerHTML =
+    `<b>${method} ${escapeHtml(u.pathname + u.search)}</b> ${r.useToken ? "(토큰 있음)" : "(토큰 없음)"}<br>` +
+    `→ ${r.status || "응답 없음"}${r.ms !== undefined ? " · " + r.ms + "ms" : ""}${r.rid ? " · 요청 ID " + escapeHtml(r.rid) : ""}${r.by ? " · X-Served-By " + escapeHtml(r.by) : ""} · ${where} · 서비스끼리 ${inner}번`;
+}
+
+const sleep = ms => new Promise(res => setTimeout(res, ms));
+
+// 같은 회원의 주문을 모놀리식 문과 주문 서비스 문으로 각각 두드려 본다
+async function compareDoors() {
+  const other = String(Number(document.getElementById("otherId").value));
+  const tbl = document.getElementById("cmp");
+  tbl.innerHTML = "<tr><th></th><th>요청</th><th>토큰</th><th>받는 곳</th><th>결과</th><th>막은 곳</th></tr>";
+  const cases = [
+    ["①", "GET", `/members/${other}/orders`, null, true],
+    ["②", "GET", `/members/${other}/orders`, null, false],
+    ["③", "GET", `/orders?memberId=${other}`, null, true],
+    ["④", "POST", "/orders", { memberId: Number(other), productId: Number(document.getElementById("productId").value), quantity: 1 }, true],
+  ];
+  for (const [no, method, path, body, noToken] of cases) {
+    let tokenText = noToken ? "없음" : `회원 ${userId()}`;
+    if (!noToken && !token) {
+      tbl.innerHTML += `<tr><td>${no}</td><td>${method} ${path}</td><td>-</td><td>-</td><td class="r">로그인한 뒤 다시</td><td></td></tr>`;
+      continue;
+    }
+    const kind = targetOf(path.split("?")[0]) === "order" ? "order" : "member";
+    const r = await call(method, base(kind) + path, body, { noToken });
+    const target = targetOf(path.split("?")[0]);
+    const stop = stopperOf(r, target);
+    tbl.innerHTML += `<tr><td>${no}</td><td>${method} ${path}${body ? " (회원 " + other + " 이름으로)" : ""}</td><td>${escapeHtml(tokenText)}</td>` +
+      `<td>${NAME[target]}</td><td class="r" style="color:${r.ok ? "#2a8a4a" : "#d33"}">${r.status || "응답 없음"}</td><td>${stop ? NAME[stop] : "아무도 안 막음"}</td></tr>`;
+    await sleep(900);
+  }
+}
+
+async function loadProducts() {
+  const r = await call("GET", base("product") + "/products");
+  if (!r.ok) return;
+  document.getElementById("products").innerHTML = "<tr><th>ID</th><th>이름</th><th>가격</th><th>재고</th></tr>" +
+    r.data.map(p => `<tr><td>${p.id}</td><td>${p.name}</td><td>${p.price}</td><td>${p.stock}</td></tr>`).join("");
+}
+
+function orderBody() {
+  // memberId 는 Day 4 주문 서비스가 꼭 받아야 해서 보낸다 (로그인 안 했으면 1).
+  // A-3 부터는 서비스가 토큰으로 확인한 회원 번호로 덮어쓰므로 이 값은 쓰이지 않는다
+  return {
+    memberId: Number(userId() || 1),
+    productId: Number(document.getElementById("productId").value),
+    quantity: Number(document.getElementById("quantity").value),
+  };
+}
+
+async function order() {
+  const r = await call("POST", base("order") + "/orders", orderBody());
+  if (r.ok && r.by) { served[r.by] = (served[r.by] || 0) + 1; drawServed(); }
+}
+
+async function orderMany(n) { for (let i = 0; i < n; i++) await order(); }
+
+// 토큰 가운데 조각(payload)의 sub 가 회원 ID 다. 화면 표시용으로만 읽는다 (검증은 게이트웨이가 한다)
+function userId() {
+  if (!token) return null;
+  try { return JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub; } catch (e) { return null; }
+}
+
+async function login() {
+  const r = await call("POST", base("member") + "/members/login", {
+    email: document.getElementById("email").value,
+    password: document.getElementById("password").value,
+  });
+  if (r.ok) { token = r.data.accessToken; localStorage.setItem("token", token); }
+  drawWho();
+}
+
+// 인증 시험: 서명 부분을 바꿔 가짜 토큰을 만든다. 401 "토큰이 올바르지 않습니다" 가 나와야 한다
+function breakToken() {
+  if (!token) { log("먼저 로그인한다", "err"); return; }
+  token = token.slice(0, -4) + "AAAA"; localStorage.setItem("token", token);
+  log("토큰의 서명 끝 네 글자를 바꿨다", "");
+}
+
+function logout() { token = null; localStorage.removeItem("token"); drawWho(); log("로그아웃", ""); }
+
+function drawWho() {
+  document.getElementById("who").textContent = token ? `회원 ${userId()} 로 로그인함` : "로그인 안 함";
+}
+
+async function myOrders() {
+  const id = userId();
+  if (!id) { log("먼저 로그인한다", "err"); return; }
+  const r = await call("GET", base("member") + `/members/${id}/orders`);
+  if (r.ok) log(`  주문 ${r.data.length}건`, "ok");
+}
+
+async function memberOrders() {
+  const id = document.getElementById("otherId").value;
+  const r = await call("GET", base("member") + `/members/${id}/orders`);
+  if (r.ok) log(`  회원 ${id} 의 주문 ${r.data.length}건`, "ok");
+}
+
+async function orderList() {
+  const id = document.getElementById("otherId").value;
+  const r = await call("GET", base("order") + `/orders?memberId=${id}`);
+  if (r.ok) log(`  회원 ${id} 의 주문 ${r.data.length}건`, "ok");
+}
+
+function drawServed() {
+  const el = document.getElementById("served");
+  const e = Object.entries(served);
+  if (!e.length) { el.textContent = "아직 없음"; return; }
+  el.innerHTML = e.map(([k, v]) => `<div><span class="bar" style="width:${v * 12}px"></span>${k} : ${v}건</div>`).join("");
+}
+
+setMode(mode);
+drawWho();
+</script>
+</body>
+</html>

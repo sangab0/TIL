@@ -1,0 +1,41 @@
+# 주문 서비스 설정
+server:
+  port: 8081
+  tomcat:
+    threads:
+      max: 10
+
+spring:
+  application:
+    name: order-service
+  datasource:
+    url: jdbc:mariadb://order-db:3306/orderdb   # 컨테이너끼리는 3306 (3307 은 내 PC 에서 들어갈 때)
+    username: orders
+    password: orders1234
+    hikari:
+      maximum-pool-size: 5
+  jpa:
+    hibernate:
+      # TODO 1-4-2. create 를 update 로 바꾼다 (다시 띄워도 데이터가 남게 한다)
+      ddl-auto: update
+    open-in-view: false
+
+# 모놀리식의 주소. 포트 없이 이름만 쓴다. 실제 주소는 Eureka 가 알려 준다
+shop:
+  shop-monolith:
+    url: http://shop-monolith
+
+# Eureka 에 등록한다. 컨테이너 ID 대신 IP 로 등록해야 다른 컨테이너가 찾아온다
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery-service:8761/eureka
+    # 화이트리스트(InternalOnlyFilter)가 등록된 모든 인스턴스의 IP 를 봐야 한다. 그래서 한 서비스 목록만 받던 줄을 지웠다
+  instance:
+    prefer-ip-address: true
+
+# health 상세를 보인다. discoveryComposite 에 이 서비스가 Eureka 에서 받아 온 목록이 나온다
+management:
+  endpoint:
+    health:
+      show-details: always

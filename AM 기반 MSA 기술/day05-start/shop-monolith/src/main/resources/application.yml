@@ -1,0 +1,46 @@
+# 모놀리식(회원·상품) 설정
+server:
+  port: 8080
+  tomcat:
+    threads:
+      max: 10
+
+spring:
+  application:
+    name: shop-monolith
+  datasource:
+    url: jdbc:mariadb://shop-db:3306/shopdb
+    username: shop
+    password: shop1234
+    hikari:
+      maximum-pool-size: 5
+  jpa:
+    hibernate:
+      # TODO 1-4-2. create 를 update 로 바꾼다 (다시 띄워도 데이터가 남게 한다)
+      ddl-auto: update
+    open-in-view: false
+
+# 주문 서비스의 주소. 포트 없이 이름만 쓴다. 몇 대가 떠 있든 Eureka 가 하나를 골라 준다
+shop:
+  order-service:
+    url: http://order-service
+
+# Eureka 에 등록한다. 컨테이너 ID 대신 IP 로 등록해야 다른 컨테이너가 찾아온다
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery-service:8761/eureka
+    # 화이트리스트(InternalOnlyFilter)가 등록된 모든 인스턴스의 IP 를 봐야 한다. 그래서 한 서비스 목록만 받던 줄을 지웠다
+  instance:
+    prefer-ip-address: true
+
+# TODO D5-3. (실습 A-2) jwt.secret 과 jwt.expiration-minutes(60) 를 적는다
+jwt:
+  secret: ${JWT_SECRET}
+  expiration-minutes: 60
+
+# health 상세를 보인다. discoveryComposite 에 이 서비스가 Eureka 에서 받아 온 목록이 나온다
+management:
+  endpoint:
+    health:
+      show-details: always

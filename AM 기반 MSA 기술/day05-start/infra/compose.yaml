@@ -1,0 +1,86 @@
+# 실습용 컨테이너. 실습 폴더 최상위에서: docker compose -f infra/compose.yaml up -d --build
+# 앱은 이미지를 만들기 전에 각 폴더에서 ./gradlew bootJar 를 먼저 한다
+name: shop
+
+services:
+  # 모놀리식(회원·상품)의 DB 서버
+  shop-db:
+    image: mariadb:11.8
+    ports: ["3306:3306"]
+    environment:
+      MARIADB_ROOT_PASSWORD: root1234
+    volumes:
+      - ./mariadb/shop:/docker-entrypoint-initdb.d   # 처음 뜰 때 이 폴더의 SQL 을 한 번 실행한다
+      - shop-db-data:/var/lib/mysql
+    healthcheck:                                     # 접속을 받을 수 있게 되면 healthy
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 20
+    cpus: 1.0                                        # CPU 한 개까지만 쓴다
+    mem_limit: 512m                                  # 메모리 512MB 까지만 쓴다
+
+  # 주문 서비스의 DB 서버
+  order-db:
+    image: mariadb:11.8
+    ports: ["3307:3306"]
+    environment:
+      MARIADB_ROOT_PASSWORD: root1234
+    volumes:
+      - ./mariadb/order:/docker-entrypoint-initdb.d
+      - order-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 20
+    cpus: 1.0
+    mem_limit: 512m
+
+  # Eureka 서버. 서비스들이 이름과 주소를 등록하는 곳. 대시보드 http://localhost:8761
+  discovery-service:
+    build: ../discovery-service
+    ports: ["8761:8761"]
+    cpus: 1.0
+    mem_limit: 512m
+
+  # 모놀리식(회원·상품). ../shop-monolith/Dockerfile 로 이미지를 만든다
+  # TODO D5-6. (실습 B) 모놀리식의 ports 를 지운다. 바깥에서는 게이트웨이로만 들어오게 한다
+  shop-monolith:
+    build: ../shop-monolith
+    environment:
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET before starting Compose}"
+    depends_on:
+      shop-db: { condition: service_healthy }        # DB 가 healthy 가 된 뒤에 뜬다
+    cpus: 1.0
+    mem_limit: 768m
+
+  # 주문 서비스. 이름으로 Eureka 에 등록된다 (spring.application.name: order-service)
+  order-service:
+    build: ../order-service
+    scale: 2                                         # 처음에 두 대. 늘릴 때: up -d --scale order-service=3
+    # 바깥 포트를 열지 않는다. 여러 대가 같은 8081 을 잡을 수 없다. 게이트웨이(8000)로만 들어온다
+    depends_on:
+      order-db: { condition: service_healthy }        # DB 가 healthy 가 된 뒤에 뜬다
+    cpus: 1.0
+    mem_limit: 768m
+
+  # 게이트웨이. 바깥에서 들어오는 문. ../gateway-service/Dockerfile 로 이미지를 만든다
+  # 경로의 대상은 lb://서비스이름. Eureka 에 물어 인스턴스를 고른다
+  gateway-service:
+    build: ../gateway-service
+    environment:
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET before starting Compose}"
+    ports: ["8000:8000"]
+    depends_on: [discovery-service]
+    cpus: 1.0
+    mem_limit: 512m
+
+  # 프론트. ../frontend 폴더의 index.html 을 http://localhost:3000 으로 보여 준다
+  frontend:
+    image: nginx:1.27-alpine
+    ports: ["3000:80"]
+    volumes:
+      - ../frontend:/usr/share/nginx/html:ro
+
+volumes:
+  shop-db-data:
+  order-db-data:

@@ -1,0 +1,13 @@
+# Eureka 서버 설정. 대시보드는 http://localhost:8761
+server:
+  port: 8761
+
+spring:
+  application:
+    name: discovery-service
+
+eureka:
+  client:
+    # 서버 자신은 등록하지 않고, 다른 서버의 목록도 받지 않는다 (한 대일 때)
+    register-with-eureka: false
+    fetch-registry: false
